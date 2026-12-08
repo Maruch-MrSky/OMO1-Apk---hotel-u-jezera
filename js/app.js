@@ -1,5 +1,6 @@
 import { Role, STATUS_LABELS } from "./core/constants.js";
 import { getStore, resetStore, subscribe } from "./core/store.js";
+import { bindCleanerView, renderCleanerView } from "./views/cleanerView.js";
 import { bindGuestView, renderGuestView } from "./views/guestView.js";
 import { bindReceptionView, renderReceptionView } from "./views/receptionView.js";
 
@@ -88,30 +89,6 @@ function renderOutageIndicator() {
     : "";
 }
 
-function renderPlaceholder(role, user) {
-  const isCleaner = role === Role.UKLIZECKA;
-  appRoot.innerHTML = `
-    <section class="placeholder-card">
-      <p class="eyebrow">${STATUS_LABELS[role]}</p>
-      <h1>${isCleaner ? "Pracovní přehled úklidu" : "Recepční přehled"}</h1>
-      <p>
-        Dobrý den, ${escapeHtml(userLabel(user))}. Toto rozhraní doplníme v dalším kroku.
-      </p>
-      ${isCleaner ? '<p class="help-text">Pohled uklízečky nezobrazuje osobní údaje hostů ani jejich PINy.</p>' : ""}
-    </section>
-  `;
-}
-
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  })[character]);
-}
-
 function renderActiveView() {
   updateUserOptions();
   renderOutageIndicator();
@@ -126,8 +103,9 @@ function renderActiveView() {
   } else if (activeRole === Role.RECEPCNI) {
     appRoot.innerHTML = renderReceptionView(user);
     bindReceptionView(appRoot, user);
-  } else {
-    renderPlaceholder(activeRole, user);
+  } else if (activeRole === Role.UKLIZECKA) {
+    appRoot.innerHTML = renderCleanerView(user);
+    bindCleanerView(appRoot, user);
   }
 }
 
