@@ -3,6 +3,7 @@ import { getStore, resetStore, subscribe } from "./core/store.js";
 import { bindCleanerView, renderCleanerView } from "./views/cleanerView.js";
 import { bindGuestView, renderGuestView } from "./views/guestView.js";
 import { bindReceptionView, renderReceptionView } from "./views/receptionView.js";
+import { bindSimulatorPanel, renderSimulatorPanel } from "./views/simulatorPanel.js";
 
 const appRoot = document.getElementById("app-root");
 const roleSelect = document.getElementById("role-select");
@@ -10,6 +11,9 @@ const userSelect = document.getElementById("user-select");
 const outageIndicator = document.getElementById("outage-indicator");
 const modalRoot = document.getElementById("modal-root");
 const toastContainer = document.getElementById("toast-container");
+const simulatorRoot = document.createElement("div");
+simulatorRoot.id = "simulator-root";
+document.body.append(simulatorRoot);
 
 let activeRole = Role.HOST;
 let activeUserId = "";
@@ -90,11 +94,13 @@ function renderOutageIndicator() {
 }
 
 function renderActiveView() {
+  document.body.classList.toggle("body--cleaner", activeRole === Role.UKLIZECKA);
   updateUserOptions();
   renderOutageIndicator();
   const user = usersForRole(activeRole).find((candidate) => candidate.id === activeUserId);
   if (!user) {
     appRoot.innerHTML = '<p class="empty-state">Pro tuto roli není dostupný žádný aktivní uživatel.</p>';
+    renderSimulatorPanel(simulatorRoot);
     return;
   }
   if (activeRole === Role.HOST) {
@@ -107,6 +113,7 @@ function renderActiveView() {
     appRoot.innerHTML = renderCleanerView(user);
     bindCleanerView(appRoot, user);
   }
+  renderSimulatorPanel(simulatorRoot);
 }
 
 roleSelect.addEventListener("change", () => {
@@ -128,6 +135,8 @@ document.getElementById("reset-demo").addEventListener("click", () => {
     showToast(`Data se nepodařilo obnovit: ${error.message}`, "error");
   }
 });
+
+bindSimulatorPanel(simulatorRoot);
 
 subscribe(() => {
   renderActiveView();
