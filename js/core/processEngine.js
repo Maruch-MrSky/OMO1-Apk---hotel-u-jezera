@@ -82,8 +82,8 @@ function createActivePin(reservation) {
     pokojId: reservation.pokojId,
     pinKod: generatePinCode(),
     stav: PinStatus.AKTIVNI,
-    platnostOd: `${reservation.datumPrijezdu}T00:00:00.000Z`,
-    platnostDo: `${reservation.datumOdjezdu}T23:59:59.999Z`,
+    platnostOd: `${reservation.datumPrijezdu}T00:00:00`,
+    platnostDo: `${reservation.datumOdjezdu}T23:59:59.999`,
     vytvoreno: new Date().toISOString(),
   };
   store.pins.push(pin);
@@ -285,9 +285,6 @@ export function issueBackupCard(rezervaceId, employeeId) {
 export function enterRoomWithPin({ rezervaceId, pinKod }) {
   const store = getStore();
   const reservation = requireReservation(rezervaceId);
-  if (reservation.stav !== ReservationStatus.POTVRZENA) {
-    throw new Error("PIN lze použít pouze u potvrzené rezervace.");
-  }
   const result = verifySmartLockEntry({
     pinKod,
     pokojId: reservation.pokojId,
@@ -295,6 +292,9 @@ export function enterRoomWithPin({ rezervaceId, pinKod }) {
   });
   if (!result.accepted || result.pin.rezervaceId !== rezervaceId) {
     throw new Error(result.reason ?? "PIN nepatří k této rezervaci.");
+  }
+  if (reservation.stav !== ReservationStatus.POTVRZENA) {
+    throw new Error("PIN lze použít pouze u potvrzené rezervace.");
   }
   transitionReservation(reservation, ReservationStatus.PROBIHAJICI);
   result.pin.stav = PinStatus.POUZITY;
@@ -358,7 +358,7 @@ export function executeCheckout(rezervaceId, triggeredByTimer = false) {
   });
 
   for (const pin of store.pins) {
-    if (pin.rezervaceId === rezervaceId && pin.stav === PinStatus.AKTIVNI) {
+    if (pin.rezervaceId === rezervaceId && pin.stav !== PinStatus.DEAKTIVOVANY) {
       pin.stav = PinStatus.DEAKTIVOVANY;
     }
   }

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#12344a">
+    <meta name="description" content="Rezervace a služby hotelu Malý hotel u jezera.">
+    <title>Malý hotel u jezera</title>
+    <link rel="stylesheet" href="./css/styles.css">
+    <script type="module" src="./js/app.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="./" aria-label="Malý hotel u jezera – úvod">
+          <span class="brand__mark" aria-hidden="true">MJ</span>
+          <span class="brand__name">Malý hotel u jezera</span>
+        </a>
+
+        <nav class="session-nav" aria-label="Simulace přihlášení">
+          <label class="session-nav__field">
+            <span>Aktivní role</span>
+            <select id="role-select" name="role">
+              <option value="HOST">Host</option>
+              <option value="RECEPCNI">Recepční</option>
+              <option value="UKLIZECKA">Uklízečka</option>
+            </select>
+          </label>
+          <label class="session-nav__field">
+            <span>Uživatel</span>
+            <select id="user-select" name="user" aria-label="Aktivní uživatel"></select>
+          </label>
+          <button class="button button--quiet reset-button" id="reset-demo" type="button">
+            Resetovat demo data
+          </button>
+        </nav>
+      </div>
+      <div class="outage-strip" id="outage-indicator" role="status" hidden></div>
+    </header>
+
+    <main id="app-root" class="app-root" tabindex="-1">
+      <p class="loading-message">Načítám hotelovou aplikaci…</p>
+    </main>
+
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-relevant="additions"></div>
+    <dialog id="modal-root" class="modal" aria-labelledby="modal-title"></dialog>
+    <noscript>
+      <p class="noscript-message">Pro použití aplikace povolte JavaScript.</p>
+    </noscript>
+  </body>
+</html>

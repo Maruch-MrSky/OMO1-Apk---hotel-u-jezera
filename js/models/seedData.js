@@ -120,8 +120,8 @@ export function createSeedData() {
       pokojId: "room-102",
       pinKod: "481726",
       stav: PinStatus.AKTIVNI,
-      platnostOd: `${arrival}T00:00:00.000Z`,
-      platnostDo: `${departure}T23:59:59.999Z`,
+      platnostOd: `${arrival}T00:00:00`,
+      platnostDo: `${departure}T23:59:59.999`,
       vytvoreno: timestampOffset(-1),
     },
     {
@@ -130,8 +130,8 @@ export function createSeedData() {
       pokojId: "room-103",
       pinKod: "295184",
       stav: PinStatus.POUZITY,
-      platnostOd: `${occupiedArrival}T00:00:00.000Z`,
-      platnostDo: `${occupiedDeparture}T23:59:59.999Z`,
+      platnostOd: `${occupiedArrival}T00:00:00`,
+      platnostDo: `${occupiedDeparture}T23:59:59.999`,
       vytvoreno: timestampOffset(-2),
     },
   ];
