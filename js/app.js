@@ -1,6 +1,7 @@
 import { Role, STATUS_LABELS } from "./core/constants.js";
 import { getStore, resetStore, subscribe } from "./core/store.js";
 import { bindGuestView, renderGuestView } from "./views/guestView.js";
+import { bindReceptionView, renderReceptionView } from "./views/receptionView.js";
 
 const appRoot = document.getElementById("app-root");
 const roleSelect = document.getElementById("role-select");
@@ -122,6 +123,9 @@ function renderActiveView() {
   if (activeRole === Role.HOST) {
     appRoot.innerHTML = renderGuestView(user);
     bindGuestView(appRoot, user);
+  } else if (activeRole === Role.RECEPCNI) {
+    appRoot.innerHTML = renderReceptionView(user);
+    bindReceptionView(appRoot, user);
   } else {
     renderPlaceholder(activeRole, user);
   }
