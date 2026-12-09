@@ -1,21 +1,11 @@
 import { ReservationStatus } from "../core/constants.js";
 import { getStore, updateStore } from "../core/store.js";
+import { formatDateCs, formatDateTimeCs } from "../core/dateFormat.js";
 import {
   cancelUnpaidReservation,
   executeCheckout,
   triggerNoShow,
 } from "../core/processEngine.js";
-
-const dateTimeFormatter = new Intl.DateTimeFormat("cs-CZ", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
-const dateFormatter = new Intl.DateTimeFormat("cs-CZ", {
-  day: "numeric",
-  month: "numeric",
-  year: "numeric",
-});
 
 const selectedReservations = {
   unpaid: "",
@@ -36,8 +26,7 @@ function escapeHtml(value) {
 }
 
 function formatDateTime(value) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? escapeHtml(value) : dateTimeFormatter.format(date);
+  return escapeHtml(formatDateTimeCs(value));
 }
 
 function reservationOption(reservation, store) {
@@ -45,7 +34,7 @@ function reservationOption(reservation, store) {
   const arrival = new Date(`${reservation.datumPrijezdu}T12:00:00`);
   const arrivalLabel = Number.isNaN(arrival.getTime())
     ? reservation.datumPrijezdu
-    : dateFormatter.format(arrival);
+    : formatDateCs(arrival);
   return {
     value: reservation.id,
     label: `${reservation.id} · pokoj č. ${room?.cislo ?? "?"} · příjezd ${arrivalLabel}`,

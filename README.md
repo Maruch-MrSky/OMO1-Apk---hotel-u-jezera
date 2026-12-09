@@ -51,14 +51,17 @@ Výchozí data obsahují pokoje 101–106, tři hosty, recepční Kláru Veselou
 | **AC-09** | Dokončení úklidu bez závad uvolní pokoj. Změny storu okamžitě překreslí aktivní pohledy. |
 | **AC-10** | Nahlášená závada předá pokoj do údržby a pokoj se nenabízí k rezervaci. Recepční může použít označenou doplňkovou akci pro předání pokoje zpět k úklidu; tato akce je **mimo základní TO-BE**. |
 | **AC-11** | Check-out vystaví fakturu a vytvoří záznam simulovaného e-mailu, který je dostupný hostovi a recepci. E-mail se do skutečné schránky neposílá. |
-| **AC-12** | Host vidí pouze své rezervace. Pohled uklízečky nečte ani nevykresluje hosty, rezervace, ceny, kontaktní údaje ani PINy. Jde o omezení UI, nikoli bezpečnostní hranici serveru. |
+| **AC-12** | Host vidí pouze své rezervace a nevidí interní stav pokoje. Pohled uklízečky nečte ani nevykresluje hosty, rezervace, ceny, kontaktní údaje ani PINy. Jde o omezení UI, nikoli bezpečnostní hranici serveru. |
 | **AC-13** | Recepční může fulltextově hledat podle hosta, ID rezervace a pokoje a filtrovat podle stavu rezervace i online check-inu. |
 
-**NFR-01, NFR-03 a NFR-04:** přihlášení je simulováno výběrem role a uživatele; změny storu okamžitě aktualizují pohledy. Rozhraní uklízečky používá dotyková tlačítka alespoň 48 px, při 360px viewportu se horizontálně neposouvá a úklid bez závad dokončí jedním krokem (závada nejvýše dvěma). Plovoucí simulátor se skryje, pokud by překryl ovládací prvky uklízečky.
+Recepce může zrušit rezervaci čekající na platbu nebo potvrzenou rezervaci před datem příjezdu. U potvrzené rezervace se deaktivuje PIN, do platební historie se přidá simulovaná plná refundace a host obdrží potvrzovací e-mail. Stav zaplacené transakce zůstává zachován jako historie původní platby; refundace je samostatný záznam.
+
+**NFR-01, NFR-03 a NFR-04:** přihlášení je simulováno výběrem role a uživatele; změny storu okamžitě aktualizují pohledy. Všechna zobrazená data a časy používají formát `dd.mm.rrrr HH:mm` (u samotného data `dd.mm.rrrr`); hostovský výběr termínu zachovává nativní kalendář a zobrazuje formátované datum. Rozhraní uklízečky používá dotyková tlačítka alespoň 48 px, při 360px viewportu se horizontálně neposouvá a úklid bez závad dokončí jedním krokem (závada nejvýše dvěma). Plovoucí simulátor se skryje, pokud by překryl ovládací prvky uklízečky.
 
 ### Simulované části a omezení
 
 - Platební brána, chytrý zámek, e-mail a časovače jsou simulované v prohlížeči; aplikace nevolá externí služby.
+- Refundace je simulovaný záznam platební historie a e-mail se ukládá jen do místní schránky aplikace. SMS brána není implementována.
 - Stav aplikace se ukládá do `localStorage` **bez šifrování**. Používejte pouze demo data, nikoli skutečné osobní nebo platební údaje.
 - Neodesílají se SMS ani se neprovádí export do účetního systému.
 - Dokončení údržby a předání pokoje zpět do úklidu je doplňková funkce mimo základní TO-BE proces.

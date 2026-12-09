@@ -28,7 +28,7 @@ Tento projekt je prototypová webová aplikace pro předmět Objektové modelov�
 Používej vždy konstanty z `js/core/constants.js`:
 - **Pokoj (`stav`):** `VOLNY` ("volný"), `REZERVOVANY` ("rezervovaný"), `OBSAZENY` ("obsazený"), `UKLID` ("úklid"), `UDRZBA` ("údržba")
 - **Rezervace (`stav`):** `CEKA_NA_PLATBU` ("čekající na platbu"), `POTVRZENA` ("potvrzená"), `PROBIHAJICI` ("probíhající"), `UKONCENA` ("ukončená"), `ZRUSENA` ("zrušená"), `PROPADLA` ("propadlá")
-- **Platba (`stav`):** `CEKAJICI` ("čekající"), `ZAPLACENA` ("zaplacená"), `ZAMITNUTA` ("zamítnutá")
+- **Platba (`stav`):** `CEKAJICI` ("čekající"), `ZAPLACENA` ("zaplacená"), `ZAMITNUTA` ("zamítnutá"), `VRACENA` ("vrácená", simulovaná refundace)
 - **PIN (`stav`):** `AKTIVNI` ("aktivní"), `POUZITY` ("použitý"), `DEAKTIVOVANY` ("deaktivovaný")
 - **Úklid (`vysledek`):** `CEKA` ("čeká na úklid"), `BEZ_ZAVAD` ("bez závad"), `ZAVADA` ("závada")
 - **Role:** `HOST`, `RECEPCNI`, `UKLIZECKA`
@@ -38,9 +38,9 @@ Používej vždy konstanty z `js/core/constants.js`:
 2. Stejný pokoj nesmí mít dvě časově se překrývající aktivní rezervace (`CEKA_NA_PLATBU`, `POTVRZENA`, `PROBIHAJICI`). Pokoj ve stavu `UDRZBA` nelze nabízet k rezervaci (AC-01, AC-10).
 3. Povolené přechody stavů rezervace:
    - `CEKA_NA_PLATBU` -> `POTVRZENA` | `ZRUSENA`
-   - `POTVRZENA` -> `PROBIHAJICI` | `PROPADLA`
+   - `POTVRZENA` -> `PROBIHAJICI` | `PROPADLA` | `ZRUSENA` (storno recepcí před datem příjezdu)
    - `PROBIHAJICI` -> `UKONCENA`
-4. Pokoj lze nastavit na `VOLNY` pouze po dokončení úklidu s výsledkem `BEZ_ZAVAD`. Při `ZAVADA` přejde pokoj do `UDRZBA`.
+4. Pokoj po pobytu lze nastavit na `VOLNY` pouze po dokončení úklidu s výsledkem `BEZ_ZAVAD`; pokoj rezervovaný pro zrušenou rezervaci před příjezdem se uvolní bez úklidu. Při `ZAVADA` přejde pokoj do `UDRZBA`.
 5. Po deaktivaci PINu jej chytrý zámek nesmí přijmout (AC-05).
 6. Údaje o platební kartě se NIKDY neukládají.
 7. Role `UKLIZECKA` nesmí mít v UI přístup k osobním údajům hostů (jméno, příjmení, e-mail, telefon) ani k PIN kódům (NFR-02).

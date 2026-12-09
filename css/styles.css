@@ -354,6 +354,68 @@ a {
   background: #f6f8f9;
 }
 
+.date-picker {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border-radius: 0.6rem;
+}
+
+.date-picker__value {
+  display: flex;
+  width: 100%;
+  min-height: 2.8rem;
+  align-items: center;
+  padding: 0.65rem 2.8rem 0.65rem 0.75rem;
+  border: 1px solid #bdcbd0;
+  border-radius: inherit;
+  color: var(--ink);
+  background: #fff;
+  font-weight: 450;
+}
+
+.date-picker__icon {
+  position: absolute;
+  top: 50%;
+  right: 0.85rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  transform: translateY(-50%);
+  color: var(--lake-700);
+  pointer-events: none;
+}
+
+.date-picker__icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.date-picker__input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 2.8rem;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.date-picker:focus-within .date-picker__value {
+  outline: 3px solid #efb64c;
+  outline-offset: 3px;
+}
+
 .field small,
 .help-text {
   color: var(--muted);

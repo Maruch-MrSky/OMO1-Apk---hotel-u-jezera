@@ -1,4 +1,5 @@
 import {
+  ACTIVE_RESERVATION_STATUSES,
   BpmnId,
   CleaningResult,
   PaymentStatus,
@@ -8,6 +9,7 @@ import {
   RoomState,
   RESERVATION_TRANSITIONS,
 } from "./constants.js";
+import { formatDateCs } from "./dateFormat.js";
 import {
   addAuditLog,
   generateId,
@@ -18,6 +20,7 @@ import {
 import {
   createInvoiceNumber,
   generatePinCode,
+  processRefund,
   processPayment,
   sendEmail,
   verifySmartLockEntry,
@@ -55,11 +58,26 @@ function transitionReservation(reservation, nextStatus) {
   reservation.stav = nextStatus;
 }
 
-function setRoomState(room, nextState, { cleanedWithoutDefect = false, noShow = false } = {}) {
-  if (nextState === RoomState.VOLNY && !cleanedWithoutDefect && !noShow) {
+function setRoomState(room, nextState, {
+  cleanedWithoutDefect = false,
+  noShow = false,
+  reservationCancelledBeforeUse = false,
+} = {}) {
+  if (nextState === RoomState.VOLNY &&
+      !cleanedWithoutDefect && !noShow && !reservationCancelledBeforeUse) {
     throw new Error("Pokoj lze uvolnit pouze po úklidu bez závad.");
   }
   room.stav = nextState;
+}
+
+function releaseRoomAfterCancellation(reservation, room = requireRoom(reservation.pokojId)) {
+  const store = getStore();
+  const hasOtherActiveReservation = store.reservations.some((item) =>
+    item.pokojId === room.id && ACTIVE_RESERVATION_STATUSES.includes(item.stav)
+  );
+  if (room.stav === RoomState.REZERVOVANY && !hasOtherActiveReservation) {
+    setRoomState(room, RoomState.VOLNY, { reservationCancelledBeforeUse: true });
+  }
 }
 
 function nightsBetween(arrival, departure) {
@@ -92,7 +110,7 @@ function createActivePin(reservation) {
     sendEmail({
       to: guest.email,
       subject: `PIN k pokoji ${requireRoom(reservation.pokojId).cislo}`,
-      body: `Váš vstupní PIN je ${pin.pinKod}. Platí od ${reservation.datumPrijezdu} do ${reservation.datumOdjezdu}.`,
+      body: `Váš vstupní PIN je ${pin.pinKod}. Platí od ${formatDateCs(reservation.datumPrijezdu)} do ${formatDateCs(reservation.datumOdjezdu)}.`,
       type: "PIN",
     });
   }
@@ -197,12 +215,86 @@ export function payReservation({ rezervaceId, shouldSucceed }) {
 export function cancelUnpaidReservation(rezervaceId) {
   const reservation = requireReservation(rezervaceId);
   transitionReservation(reservation, ReservationStatus.ZRUSENA);
+  releaseRoomAfterCancellation(reservation);
   addAuditLog(BpmnId.IS_ZRUSIT, "Neuhrazená rezervace byla zrušena.", {
     rezervaceId,
     pokojId: reservation.pokojId,
   });
   saveStore();
   return reservation;
+}
+
+/**
+ * Recepční zruší čekající nebo potvrzenou rezervaci před příjezdem; potvrzenou plně refunduje a deaktivuje PIN (FR-04; BPMN Task_IS_Zrusit).
+ */
+export function cancelReservationByReception(rezervaceId, employeeId) {
+  const store = getStore();
+  const reservation = requireReservation(rezervaceId);
+  requireEmployee(employeeId, Role.RECEPCNI);
+  const isPending = reservation.stav === ReservationStatus.CEKA_NA_PLATBU;
+  const isConfirmed = reservation.stav === ReservationStatus.POTVRZENA;
+  if (!isPending && !isConfirmed) {
+    throw new Error("Recepce může zrušit pouze rezervaci čekající na platbu nebo potvrzenou rezervaci před příjezdem.");
+  }
+  if (isConfirmed && new Date() >= new Date(`${reservation.datumPrijezdu}T00:00:00`)) {
+    throw new Error("Potvrzenou rezervaci lze stornovat pouze před datem příjezdu.");
+  }
+
+  const guest = findGuest(reservation.hostId);
+  if (!guest?.email) {
+    throw new Error("Storno nelze dokončit: host nemá e-mailovou adresu pro potvrzení.");
+  }
+  const room = requireRoom(reservation.pokojId);
+  let refund = null;
+  if (isConfirmed) {
+    const successfulPayments = store.payments.filter((payment) =>
+      payment.rezervaceId === rezervaceId && payment.stav === PaymentStatus.ZAPLACENA
+    );
+    if (successfulPayments.length !== 1 ||
+        successfulPayments[0].castka !== reservation.castkaCelkem) {
+      throw new Error("Storno nelze dokončit: nelze ověřit jednu plnou zaplacenou částku.");
+    }
+    refund = processRefund({
+      rezervaceId,
+      castka: successfulPayments[0].castka,
+    });
+  }
+
+  transitionReservation(reservation, ReservationStatus.ZRUSENA);
+  if (refund) store.payments.push(refund);
+
+  const deactivatedPins = store.pins.filter((pin) =>
+    pin.rezervaceId === rezervaceId && pin.stav === PinStatus.AKTIVNI
+  );
+  for (const pin of deactivatedPins) pin.stav = PinStatus.DEAKTIVOVANY;
+  if (deactivatedPins.length) {
+    addAuditLog(BpmnId.IS_DEAKTIVOVAT, "Při stornu rezervace byly deaktivovány aktivní PINy.", {
+      rezervaceId,
+      pokojId: reservation.pokojId,
+    });
+  }
+  releaseRoomAfterCancellation(reservation, room);
+  addAuditLog(BpmnId.IS_ZRUSIT, isConfirmed
+    ? "Recepční zrušila potvrzenou rezervaci a byla vrácena plná platba."
+    : "Recepční zrušila rezervaci čekající na platbu.", {
+    rezervaceId,
+    pokojId: reservation.pokojId,
+  });
+
+  const refundAmount = refund
+    ? new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 0 }).format(refund.castka)
+    : "";
+  sendEmail({
+    to: guest.email,
+    subject: refund
+      ? `Storno rezervace ${rezervaceId} a vrácení platby`
+      : `Storno rezervace ${rezervaceId}`,
+    body: refund
+      ? `Rezervace ${rezervaceId} byla zrušena. Plná částka ${refundAmount} Kč byla vrácena; ID refundace: ${refund.transakceId}.`
+      : `Rezervace ${rezervaceId} čekající na platbu byla zrušena recepcí.`,
+    type: "STORNO_REZERVACE",
+  });
+  return { reservation, refund };
 }
 
 /**

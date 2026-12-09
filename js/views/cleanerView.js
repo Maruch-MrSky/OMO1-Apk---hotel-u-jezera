@@ -6,15 +6,11 @@ import {
   STATUS_LABELS,
 } from "../core/constants.js";
 import { getStore } from "../core/store.js";
+import { formatDateTimeCs } from "../core/dateFormat.js";
 import {
   completeCleaning,
   reportGuestStillInRoom,
 } from "../core/processEngine.js";
-
-const dateTimeFormatter = new Intl.DateTimeFormat("cs-CZ", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -27,8 +23,7 @@ function escapeHtml(value) {
 }
 
 function formatDateTime(value) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? escapeHtml(value) : dateTimeFormatter.format(date);
+  return escapeHtml(formatDateTimeCs(value));
 }
 
 function localDateKey(value) {

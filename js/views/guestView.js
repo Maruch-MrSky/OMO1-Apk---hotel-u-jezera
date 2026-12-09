@@ -10,6 +10,7 @@ import {
   getAvailableRooms,
   getStore,
 } from "../core/store.js";
+import { formatDateCs, formatDateTimeCs } from "../core/dateFormat.js";
 import {
   completeOnlineCheckIn,
   createReservation,
@@ -18,21 +19,11 @@ import {
   payReservation,
 } from "../core/processEngine.js";
 
-const dateFormatter = new Intl.DateTimeFormat("cs-CZ", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
 const currencyFormatter = new Intl.NumberFormat("cs-CZ", {
   style: "currency",
   currency: "CZK",
   maximumFractionDigits: 0,
 });
-const dateTimeFormatter = new Intl.DateTimeFormat("cs-CZ", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;",
@@ -51,13 +42,11 @@ function localDateOffset(days) {
 }
 
 function formatDate(value) {
-  const date = new Date(`${value}T12:00:00`);
-  return Number.isNaN(date.getTime()) ? escapeHtml(value) : dateFormatter.format(date);
+  return escapeHtml(formatDateCs(value));
 }
 
 function formatDateTime(value) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? escapeHtml(value) : dateTimeFormatter.format(date);
+  return escapeHtml(formatDateTimeCs(value));
 }
 
 function countNights(arrival, departure) {
@@ -79,7 +68,6 @@ function roomCard(room, selectedId, stayNights) {
             Pokoj č. ${escapeHtml(room.cislo)}
           </span>
         </span>
-        ${badge(room.stav)}
       </span>
       <p class="room-card__description">${escapeHtml(room.popis)}</p>
       <span class="room-card__facts">
@@ -281,11 +269,23 @@ export function renderGuestView(guest) {
         <div class="form-grid">
           <label class="field" for="arrival-date">
             Datum příjezdu
-            <input id="arrival-date" name="datumPrijezdu" type="date" min="${today}" value="${arrival}" required>
+            <span class="date-picker">
+              <span class="date-picker__value" data-date-display="arrival-date" aria-hidden="true">${formatDateCs(arrival)}</span>
+              <span class="date-picker__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="2"></rect><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17"></path></svg>
+              </span>
+              <input id="arrival-date" class="date-picker__input" name="datumPrijezdu" type="date" min="${today}" value="${arrival}" required>
+            </span>
           </label>
           <label class="field" for="departure-date">
             Datum odjezdu
-            <input id="departure-date" name="datumOdjezdu" type="date" min="${today}" value="${departure}" required>
+            <span class="date-picker">
+              <span class="date-picker__value" data-date-display="departure-date" aria-hidden="true">${formatDateCs(departure)}</span>
+              <span class="date-picker__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="2"></rect><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17"></path></svg>
+              </span>
+              <input id="departure-date" class="date-picker__input" name="datumOdjezdu" type="date" min="${today}" value="${departure}" required>
+            </span>
           </label>
         </div>
         <div class="section-heading availability-heading">
@@ -417,12 +417,28 @@ export function bindGuestView(root, guest) {
   const roomList = root.querySelector("#available-room-list");
 
   const refreshRooms = (selectedId = "") => {
+    root.querySelector('[data-date-display="arrival-date"]').textContent =
+      arrivalInput.value ? formatDateCs(arrivalInput.value) : "Vyberte datum";
+    root.querySelector('[data-date-display="departure-date"]').textContent =
+      departureInput.value ? formatDateCs(departureInput.value) : "Vyberte datum";
+    arrivalInput.setCustomValidity(arrivalInput.value ? "" : "Vyberte datum příjezdu.");
+    departureInput.setCustomValidity(departureInput.value ? "" : "Vyberte datum odjezdu.");
+    if (arrivalInput.value && departureInput.value && departureInput.value <= arrivalInput.value) {
+      departureInput.setCustomValidity("Datum odjezdu musí být pozdější než datum příjezdu.");
+    }
+    if (!arrivalInput.value || !departureInput.value) {
+      roomList.innerHTML = "";
+      root.querySelector("#availability-message").textContent = "Vyberte datum příjezdu a odjezdu.";
+      return;
+    }
     renderRoomOptions(arrivalInput.value, departureInput.value, selectedId);
   };
 
   refreshRooms();
   arrivalInput.addEventListener("input", () => refreshRooms());
   departureInput.addEventListener("input", () => refreshRooms());
+  arrivalInput.addEventListener("change", () => refreshRooms());
+  departureInput.addEventListener("change", () => refreshRooms());
   roomList.addEventListener("change", (event) => {
     if (event.target.matches('input[name="pokojId"]')) {
       const room = getStore().rooms.find((candidate) => candidate.id === event.target.value);

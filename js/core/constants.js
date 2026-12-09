@@ -19,6 +19,7 @@ export const PaymentStatus = Object.freeze({
   CEKAJICI: "CEKAJICI",
   ZAPLACENA: "ZAPLACENA",
   ZAMITNUTA: "ZAMITNUTA",
+  VRACENA: "VRACENA",
 });
 
 export const PinStatus = Object.freeze({
@@ -78,6 +79,7 @@ export const RESERVATION_TRANSITIONS = Object.freeze({
   [ReservationStatus.POTVRZENA]: Object.freeze([
     ReservationStatus.PROBIHAJICI,
     ReservationStatus.PROPADLA,
+    ReservationStatus.ZRUSENA,
   ]),
   [ReservationStatus.PROBIHAJICI]: Object.freeze([
     ReservationStatus.UKONCENA,
@@ -102,6 +104,7 @@ export const STATUS_LABELS = Object.freeze({
   [PaymentStatus.CEKAJICI]: "Čekající",
   [PaymentStatus.ZAPLACENA]: "Zaplacená",
   [PaymentStatus.ZAMITNUTA]: "Zamítnutá",
+  [PaymentStatus.VRACENA]: "Vrácená",
   [PinStatus.AKTIVNI]: "Aktivní",
   [PinStatus.POUZITY]: "Použitý",
   [PinStatus.DEAKTIVOVANY]: "Deaktivovaný",
@@ -128,6 +131,7 @@ export const STATUS_BADGE_CLASSES = Object.freeze({
   [PaymentStatus.CEKAJICI]: "badge badge--warning",
   [PaymentStatus.ZAPLACENA]: "badge badge--success",
   [PaymentStatus.ZAMITNUTA]: "badge badge--danger",
+  [PaymentStatus.VRACENA]: "badge badge--info",
   [PinStatus.AKTIVNI]: "badge badge--success",
   [PinStatus.POUZITY]: "badge badge--neutral",
   [PinStatus.DEAKTIVOVANY]: "badge badge--danger",

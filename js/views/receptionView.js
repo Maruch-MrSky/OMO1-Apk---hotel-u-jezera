@@ -7,7 +7,9 @@ import {
   STATUS_LABELS,
 } from "../core/constants.js";
 import { getStore } from "../core/store.js";
+import { formatDateCs, formatDateTimeCs } from "../core/dateFormat.js";
 import {
+  cancelReservationByReception,
   finishMaintenance,
   issueBackupCard,
   receptionCheckIn,
@@ -18,16 +20,6 @@ const currencyFormatter = new Intl.NumberFormat("cs-CZ", {
   currency: "CZK",
   maximumFractionDigits: 0,
 });
-const dateFormatter = new Intl.DateTimeFormat("cs-CZ", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
-const dateTimeFormatter = new Intl.DateTimeFormat("cs-CZ", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
 const filters = {
   reservationQuery: "",
   reservationStatus: "",
@@ -54,13 +46,11 @@ function normalizeText(value) {
 }
 
 function formatDate(value) {
-  const date = new Date(`${value}T12:00:00`);
-  return Number.isNaN(date.getTime()) ? escapeHtml(value) : dateFormatter.format(date);
+  return escapeHtml(formatDateCs(value));
 }
 
 function formatDateTime(value) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? escapeHtml(value) : dateTimeFormatter.format(date);
+  return escapeHtml(formatDateTimeCs(value));
 }
 
 function badge(status) {
@@ -185,6 +175,17 @@ function renderReservationActions(reservation, store) {
     buttons.push(`
       <button class="button button--secondary button--compact" type="button" data-action="backup-card" data-reservation-id="${escapeHtml(reservation.id)}" ${hasOutage ? "" : "disabled"} title="${hasOutage ? "Nouzové odbavení při výpadku" : "Dostupné pouze při výpadku zámku nebo sítě"}">
         Vydat záložní fyzickou kartu
+      </button>
+    `);
+  }
+
+  const mayCancel = reservation.stav === ReservationStatus.CEKA_NA_PLATBU ||
+    (reservation.stav === ReservationStatus.POTVRZENA &&
+      new Date(`${reservation.datumPrijezdu}T00:00:00`) > new Date());
+  if (mayCancel) {
+    buttons.push(`
+      <button class="button button--danger button--compact" type="button" data-action="cancel-reservation" data-reservation-id="${escapeHtml(reservation.id)}">
+        Zrušit rezervaci
       </button>
     `);
   }
@@ -455,6 +456,41 @@ function showInvoiceDetail(invoiceId) {
   `);
 }
 
+function showCancelConfirmation(reservationId, employee) {
+  const reservation = getStore().reservations.find((item) => item.id === reservationId);
+  if (!reservation) throw new Error("Rezervace již není dostupná.");
+  const isConfirmed = reservation.stav === ReservationStatus.POTVRZENA;
+  const modal = globalThis.openModal("Potvrdit storno rezervace", `
+    <p>Opravdu chcete zrušit rezervaci <strong>${escapeHtml(reservation.id)}</strong>?</p>
+    ${isConfirmed
+      ? `<p>Bude vrácena plná částka <strong>${currencyFormatter.format(reservation.castkaCelkem)}</strong>, aktivní PIN bude deaktivován a host obdrží potvrzení e-mailem.</p>`
+      : "<p>Rezervace čekající na platbu bude zrušena; platba nebyla přijata.</p>"}
+    <p class="payment-status" data-cancel-status role="status"></p>
+    <div class="modal__actions">
+      <button class="button button--danger" type="button" data-confirm-cancel>Potvrdit storno</button>
+      <button class="button button--secondary" type="button" data-dismiss-cancel>Zpět</button>
+    </div>
+  `);
+  modal.querySelector("[data-dismiss-cancel]").addEventListener("click", () => {
+    globalThis.closeModal();
+  });
+  modal.querySelector("[data-confirm-cancel]").addEventListener("click", () => {
+    try {
+      const result = cancelReservationByReception(reservationId, employee.id);
+      globalThis.closeModal();
+      globalThis.showToast(
+        result.refund
+          ? "Rezervace byla zrušena, platba vrácena a host informován e-mailem."
+          : "Rezervace čekající na platbu byla zrušena.",
+        "success",
+      );
+    } catch (error) {
+      modal.querySelector("[data-cancel-status]").textContent = error.message;
+      globalThis.showToast(error.message, "error");
+    }
+  });
+}
+
 function refreshReservationTable(root, employee) {
   root.querySelector("#reservation-table-body").innerHTML = renderReservationRows(getStore());
   bindReservationActions(root, employee);
@@ -490,6 +526,15 @@ function bindReservationActions(root, employee) {
     button.addEventListener("click", () => {
       try {
         showReservationDetail(button.dataset.reservationId);
+      } catch (error) {
+        globalThis.showToast(error.message, "error");
+      }
+    });
+  });
+  root.querySelectorAll('[data-action="cancel-reservation"]').forEach((button) => {
+    button.addEventListener("click", () => {
+      try {
+        showCancelConfirmation(button.dataset.reservationId, employee);
       } catch (error) {
         globalThis.showToast(error.message, "error");
       }

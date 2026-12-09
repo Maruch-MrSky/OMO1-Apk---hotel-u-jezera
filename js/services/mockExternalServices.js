@@ -18,6 +18,20 @@ export function processPayment({ rezervaceId, castka, shouldSucceed }) {
   };
 }
 
+export function processRefund({ rezervaceId, castka }) {
+  if (!rezervaceId || !Number.isFinite(castka) || castka <= 0) {
+    throw new TypeError("Vrácení platby vyžaduje ID rezervace a kladnou částku.");
+  }
+  return {
+    id: generateId("payment"),
+    rezervaceId,
+    castka,
+    stav: PaymentStatus.VRACENA,
+    transakceId: generateId("refund"),
+    vytvoreno: new Date().toISOString(),
+  };
+}
+
 export function generatePinCode() {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
